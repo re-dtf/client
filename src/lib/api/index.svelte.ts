@@ -14,6 +14,8 @@ import type {
 	SearchSubsite,
 	User
 } from './types';
+import { createOldestPager } from './oldestPosts';
+import { profileStart, rememberProfileStart } from '$lib/storage/profileStarts.svelte';
 import { DTF_VAPID_PUBLIC_KEY, dtfApiProvider as liveDtfProvider } from './providers/dtf';
 import { showcaseProvider } from '../../showcase/provider';
 import { createSourceProvider } from './providers/source';
@@ -412,6 +414,17 @@ export const api = {
 		const res = await dtfApiProvider.getProfilePosts(...args);
 		cachePosts(res.items);
 		return res;
+	},
+	/** Записи профиля от старых к новым; `onSearch` сообщает, какую дату проверяет поиск начала */
+	oldestProfilePosts(id: number, createdAt: string | undefined, onSearch?: (time: number) => void) {
+		return createOldestPager({
+			// lastId серверу не важен: страницу задаёт дата
+			before: async (time) => (await this.getProfilePosts(id, 'new', { lastId: 0, lastSortingValue: time })).items,
+			created: createdAt ? Math.floor(Date.parse(createdAt) / 1000) : 0,
+			hint: profileStart(id),
+			onStart: (time) => rememberProfileStart(id, time),
+			onSearch
+		});
 	},
 	getProfileSubscribers: dtfApiProvider.getProfileSubscribers,
 	getProfileSubscriptions: dtfApiProvider.getProfileSubscriptions,

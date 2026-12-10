@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Comment, CursorData, Post, Profile, ProfileListItem, ProfileSorting as Sorting, SearchSorting } from '$lib/api/types';
+	import type { Comment, CursorData, Post, Profile, ProfileListItem, ProfilePostSorting, ProfileSorting as Sorting, SearchSorting } from '$lib/api/types';
 	import { api } from '$lib/api/index.svelte';
 	import { cssUrl } from '$lib/sanitize';
 	import { SEARCH_DEBOUNCE, searchableQuery } from '$lib/search';
@@ -34,6 +34,7 @@
 		hasMore,
 		loadingPosts,
 		postsError,
+		postsProgress,
 		subscribersPromise,
 		subscriptionsPromise,
 		onSortingChange,
@@ -44,13 +45,14 @@
 	}: {
 		profile: Profile;
 		posts: Post[];
-		sorting: Sorting;
+		sorting: ProfilePostSorting;
 		hasMore: boolean;
 		loadingPosts: boolean;
 		postsError: string | null;
+		postsProgress?: string | null;
 		subscribersPromise: Promise<ProfileListItem[]>;
 		subscriptionsPromise: Promise<ProfileListItem[]>;
-		onSortingChange: (sorting: Sorting) => void;
+		onSortingChange: (sorting: ProfilePostSorting) => void;
 		loadMore: () => void;
 		onProfileUpdate?: (profile: Profile) => void;
 		onSearch?: (query: string, sorting: SearchSorting) => void;
@@ -529,8 +531,11 @@
 					{/if}
 				{:else}
 					{#each SORTINGS as item (item.value)}
-						{@render plate(item.label, activeSorting === item.value, () => setActiveSorting(item.value))}
+						{@render plate(activeTheme.profileOldest && item.value === 'new' ? 'Новые' : item.label, activeSorting === item.value, () => setActiveSorting(item.value))}
 					{/each}
+					{#if tab === 'posts' && activeTheme.profileOldest}
+						{@render plate('Старые', sorting === 'old', () => onSortingChange('old'))}
+					{/if}
 					{#if activeTheme.profileSearch}
 						<button type="button" class="profile-feed-sorting__search" aria-label="Поиск" onclick={() => (searchOpen = true)}>
 							<svg class="icon" width="20" height="20" aria-hidden="true"><use href="#v_search"></use></svg>
@@ -557,6 +562,7 @@
 				{#if hasMore}
 					<div class="profile-feed__more" {@attach loadOnVisible(loadMore)}>
 						{#if loadingPosts}<Preloader />{/if}
+						{#if postsProgress}<p class="profile-feed__status" role="status">{postsProgress}</p>{/if}
 					</div>
 				{/if}
 			{:else}
@@ -1043,9 +1049,17 @@
 
 	.profile-feed__more {
 		display: flex;
-		justify-content: center;
+		flex-direction: column;
+		align-items: center;
+		gap: 12px;
 		min-height: 24px;
 		padding-top: 16px;
+	}
+
+	/* Подпись под спиннером: две строки, своих отступов ей не нужно */
+	.profile-feed__more .profile-feed__status {
+		padding: 0 16px;
+		white-space: pre-line;
 	}
 
 	/* Сайдбар */

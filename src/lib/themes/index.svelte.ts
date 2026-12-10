@@ -26,6 +26,9 @@ export const activeTheme = {
 		return getTheme(activeTheme.id)?.commentHistory === true;
 	},
 	/** Включён ли у выбранной темы поиск в профиле */
+	get profileOldest(): boolean {
+		return getTheme(activeTheme.id)?.profileOldest === true;
+	},
 	get profileSearch(): boolean {
 		return getTheme(activeTheme.id)?.profileSearch === true;
 	},

@@ -213,6 +213,8 @@ export interface Profile {
 
 /** Сортировка постов в профиле или подсайте */
 export type ProfileSorting = 'popular' | 'new';
+/** Сортировка записей профиля: «сначала старые» клиент собирает сам, у комментариев её нет */
+export type ProfilePostSorting = ProfileSorting | 'old';
 
 /** Пользователь, блог или тема (сообщество) из выдачи поиска */
 export interface SearchSubsite {

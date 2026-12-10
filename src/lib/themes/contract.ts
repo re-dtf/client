@@ -1,5 +1,5 @@
 import type { Snippet } from 'svelte';
-import type { Comment, CommentEditorState, CommentTreeItem, Post, Profile, ProfileListItem, ProfileSorting, SearchFilters, SearchSorting, SearchSubsite, TopBlog } from '$lib/api/types';
+import type { Comment, CommentEditorState, CommentTreeItem, Post, Profile, ProfileListItem, ProfilePostSorting, SearchFilters, SearchSorting, SearchSubsite, TopBlog } from '$lib/api/types';
 import type { FeedName, FeedSorting } from '$lib/feed.svelte';
 
 export type SearchTab = 'posts' | 'comments' | 'blogs' | 'topics';
@@ -100,13 +100,15 @@ export interface ThemeComponents {
 	Profile: {
 		profile: Profile;
 		posts: Post[];
-		sorting: ProfileSorting;
+		sorting: ProfilePostSorting;
 		hasMore: boolean;
 		loadingPosts: boolean;
 		postsError: string | null;
+		/** Что происходит, пока лента грузится дольше обычного (поиск начала у «сначала старые») */
+		postsProgress?: string | null;
 		subscribersPromise: Promise<ProfileListItem[]>;
 		subscriptionsPromise: Promise<ProfileListItem[]>;
-		onSortingChange: (sorting: ProfileSorting) => void;
+		onSortingChange: (sorting: ProfilePostSorting) => void;
 		loadMore: () => void;
 		/** Профиль изменился (своя аватарка или обложка): показать новый вместо старого */
 		onProfileUpdate?: (profile: Profile) => void;

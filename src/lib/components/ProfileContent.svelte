@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { CursorData, Post, Profile, ProfileListItem, ProfileSorting as Sorting, SearchSorting } from '$lib/api/types';
+	import type { CursorData, Post, Profile, ProfileListItem, ProfilePostSorting as Sorting, SearchSorting } from '$lib/api/types';
 	import { api } from '$lib/api/index.svelte';
 	import { appendUnique, postKey } from '$lib/api/utils';
 	import Reveal from './Reveal.svelte';
@@ -8,6 +8,7 @@
 	import ThemeLoader from '$lib/themes/ThemeLoader.svelte';
 	import { onDestroy, untrack } from 'svelte';
 	import { chunked } from '$lib/chunked';
+	import type { OldestPager } from '$lib/api/oldestPosts';
 
 	/*
 	 * Данные профиля для темы: сам профиль, его посты (с подгрузкой) и списки подписчиков/подписок.
@@ -46,6 +47,12 @@
 	let requestId = 0;
 	let inFlight: Promise<boolean> | undefined;
 
+	// «Сначала старые» листает не курсором, а своим обходом дат
+	let oldest: OldestPager | undefined;
+	let postsProgress = $state<string | null>(null);
+	const monthOf = new Intl.DateTimeFormat('ru', { month: 'long', year: 'numeric' });
+	onDestroy(() => oldest?.stop());
+
 	// Посты показываются порциями по кадрам, чтобы большая пачка не блокировала поток
 	const chunks = chunked(
 		() => allPosts.length,
@@ -72,18 +79,34 @@
 			posts = [];
 			cursor = undefined;
 			hasMore = true;
+			oldest?.stop();
+			oldest = undefined;
+			postsProgress = null;
 		}
 		loadingPosts = true;
 		postsError = null;
 		const run = (async () => {
 			try {
-				const result = query
-					? await api.searchPosts(query, searchSorting, { title: false, editorial: false, strict: false, authorId: currentId }, cursor)
-					: await api.getProfilePosts(currentId, sorting, cursor, profile?.isCommunity);
-				if (id !== requestId) return false;
-				allPosts = appendUnique(allPosts, result.items, postKey);
-				hasMore = result.items.length > 0 && result.lastId != null;
-				cursor = hasMore ? { lastId: result.lastId!, lastSortingValue: result.lastSortingValue ?? 0 } : undefined;
+				let items: Post[];
+				if (!query && sorting === 'old') {
+					oldest ??= api.oldestProfilePosts(currentId, profile?.createdAt, (time) => {
+						if (id === requestId) postsProgress = `Поиск первого поста занимает некоторое время…\nПроверяю: ${monthOf.format(time * 1000)}`;
+					});
+					const page = await oldest.next();
+					if (id !== requestId) return false;
+					items = page.items;
+					hasMore = page.hasMore;
+					postsProgress = null;
+				} else {
+					const result = query
+						? await api.searchPosts(query, searchSorting, { title: false, editorial: false, strict: false, authorId: currentId }, cursor)
+						: await api.getProfilePosts(currentId, sorting === 'old' ? 'new' : sorting, cursor, profile?.isCommunity);
+					if (id !== requestId) return false;
+					items = result.items;
+					hasMore = items.length > 0 && result.lastId != null;
+					cursor = hasMore ? { lastId: result.lastId!, lastSortingValue: result.lastSortingValue ?? 0 } : undefined;
+				}
+				allPosts = appendUnique(allPosts, items, postKey);
 				let promise = chunks.run();
 				// Первая порция — сразу, остальные — после анимации появления профиля: карточки в её кадрах рвут движение
 				if (!revealed && chunks.pending) {
@@ -93,7 +116,10 @@
 				loadingPosts = false;
 				return await promise;
 			} catch (e) {
-				if (id === requestId) postsError = (e as Error).message;
+				if (id === requestId) {
+					postsError = (e as Error).message;
+					postsProgress = null;
+				}
 				return false;
 			} finally {
 				if (id === requestId) loadingPosts = false;
@@ -167,6 +193,7 @@
 				{hasMore}
 				{loadingPosts}
 				{postsError}
+				{postsProgress}
 				{subscribersPromise}
 				{subscriptionsPromise}
 				onSortingChange={(value: Sorting) => (sorting = value)}
