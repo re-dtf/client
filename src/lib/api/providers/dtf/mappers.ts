@@ -11,7 +11,7 @@ import { extractWatermark } from '$lib/watermark';
 const HTML_ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", nbsp: ' ' };
 const decodeEntities = (s: string) => s.replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (_, name) => HTML_ENTITIES[name]);
 
-export function mapAvatarUrl(subsite: any, size = '64x64'): string | undefined {
+export function mapAvatarUrl(subsite: any, size = '72x72'): string | undefined {
 	return subsite?.avatar?.url
 		|| (subsite?.avatar?.data?.uuid
 			? getLeonardoUrl(subsite.avatar.data.uuid, { scale_crop: size, animated: isAnimatedMedia(subsite.avatar) })
@@ -330,7 +330,7 @@ export function mapLiveComment(item: any): LiveComment | null {
 		user: {
 			id: Number(item.user?.id) || 0,
 			name: item.user?.name || 'Аноним',
-			avatarUrl: typeof avatar === 'string' && avatar ? getLeonardoUrl(avatar, { scale_crop: '64x64' }) : undefined,
+			avatarUrl: typeof avatar === 'string' && avatar ? getLeonardoUrl(avatar, { scale_crop: '72x72' }) : undefined,
 			...(item.user?.isVerified && { isVerified: true })
 		},
 		text: extractWatermark(typeof item.text === 'string' ? item.text : '').text,
