@@ -66,12 +66,12 @@ export function mapReactionCatalog(raw: unknown): ReactionAsset[] {
 		if (!Number.isSafeInteger(item?.id) || item.id <= 0 || typeof item.staticUuid !== 'string'
 			|| !UUID_RE.test(item.staticUuid)) continue;
 		const animatedUrl = typeof item.animatedUuid === 'string' && UUID_RE.test(item.animatedUuid)
-			? getLeonardoUrl(item.animatedUuid, { scale_crop: '64x64', format: 'raw' })
+			? getLeonardoUrl(item.animatedUuid, { scale_crop: '72x72', format: 'raw' })
 			: undefined;
 		const { category, tags, usageIndex } = item.meta ?? {};
 		assets.set(item.id, {
 			id: item.id,
-			url: getLeonardoUrl(item.staticUuid, { scale_crop: '64x64' }),
+			url: getLeonardoUrl(item.staticUuid, { scale_crop: '72x72', format: 'png' }),
 			...(animatedUrl ? { animatedUrl } : {}),
 			category: typeof category?.id === 'string' && typeof category?.title === 'string'
 				? { id: category.id, title: category.title }
